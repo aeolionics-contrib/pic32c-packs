@@ -1,0 +1,10 @@
+version = 1
+
+# Files that can't carry a header.
+[[annotations]]
+path = [
+    ".gitignore",
+    "**/*.md",
+]
+SPDX-FileCopyrightText = "2026 Aeolionics, LLC"
+SPDX-License-Identifier = "MIT OR Apache-2.0"

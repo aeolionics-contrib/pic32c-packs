@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 Aeolionics, LLC
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# PIC32CK SG01/SG00/GC01/GC00: which datasheet table describes which devices
+# of the vendor's packs, and how the datasheet's names map to the packs'.
+
+name = "PIC32CK"
+packs = ["Microchip.PIC32CK-SG_DFP", "Microchip.PIC32CK-GC_DFP"]
+
+[datasheet]
+document = "DS60001795"
+revision = "H"
+title = "PIC32CK SG01/SG00/GC01/GC00 Family Data Sheet"
+
+# One entry per pinout table. `devices` is a regular expression on the pack's
+# device names; `packages` are the pack's package names the table covers.
+[[table]]
+number = "5-2"
+devices = "PIC32CK1012(SG|GC)0[01]048"
+packages = ["QFN48"]
+
+[[table]]
+number = "5-5"
+devices = "PIC32CK1012(SG|GC)0[01]064"
+packages = ["TQFP64", "QFN64"]
+
+[[table]]
+number = "5-6"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]064"
+packages = ["TQFP64", "QFN64"]
+
+[[table]]
+number = "5-7"
+devices = "PIC32CK1012(SG|GC)0[01]100"
+packages = ["TQFP100"]
+
+[[table]]
+number = "5-8"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]100"
+packages = ["TQFP100"]
+
+[[table]]
+number = "5-9"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]144"
+packages = ["TQFP144"]
+
+# The packs have no pinout for this package: a patch adds it. The
+# datasheet lists it for the 01 devices (section 5.4.2).
+[[table]]
+number = "5-10"
+devices = "PIC32CK(1025|2051)(SG|GC)01144"
+packages = ["TFBGA144"]
+
+# Signals the datasheet's tables show that some devices do not have, so
+# their absence from those devices' pack data is right.
+[[absent]]
+devices = "PIC32CK\\d{4}(SG|GC)00\\d{3}"
+instances = ["ETH", "CAN0", "CAN1"]
+source = "Ordering Information: option field 00 = none present, 01 = Ethernet, CAN"
+
+# Names the datasheet writes differently from table to table, as
+# "datasheet name" = "pack name". Not corrections: both mean the same signal.
+[aliases]
+XIN32 = "OSC32KCTRL_XIN32"
+XOUT32 = "OSC32KCTRL_XOUT32"
+XIN = "OSCCTRL_XIN"
+XOUT = "OSCCTRL_XOUT"
+# The TQFP tables say ADC_VREFH where the TFBGA table and the packs say
+# ADC_VREFP0: same pin, same mux column.
+ADC_VREFH = "ADC_VREFP0"
+# Table 5-10 writes these two pads differently from Table 5-9 and the packs.
+USBID = "USB0ID"
+USBRBIAS = "USRBIAS"

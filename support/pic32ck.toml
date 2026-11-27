@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Aeolionics, LLC
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# What a PIC32CK needs around it on a board: the parts the datasheet asks
+# for at its supply, reset and debug pins. Entered by hand from the
+# datasheet's figure; a device pack has none of this. Values are the
+# datasheet's, written as KiCad writes them (100n = 0.1 uF).
+
+family = "PIC32CK"
+devices = 'PIC32CK\d{4}(SG|GC)0[01]\d{3}'
+source = "DS60001795H, 55.1 Schematic Checklist, Introduction (figure)"
+
+# --- supplies ---------------------------------------------------------------
+# kind:     "digital" or "analog": what the supply feeds.
+# each_pin: the decoupling capacitor at every pin of the supply.
+# second:   the second capacitor the figure draws beside it. The text makes
+#           it conditional: "If the board is experiencing high frequency
+#           noise, upward of tens of MHz, add a second ceramic-type
+#           capacitor in parallel" (2.2 Decoupling Capacitors).
+# rail:     capacitors once for the supply.
+# ferrite:  the bead between the board's supply and these pins.
+#
+# This file records what the datasheet shows. What a design fits is the
+# generator's and the designer's choice: Microchip's own PIC32CK Curiosity
+# Ultra (DS70005529) has the second capacitor and a ferrite on the analog
+# supply only.
+
+[[supply]]
+name = "VDDIO"
+kind = "digital"
+pads = ["VDDIO"]
+ground = "VSS"
+voltage = "1.8 V to 3.3 V; 3.3 V +/-0.3 V when USB is used"
+each_pin = ["100n"]
+second = ["10n"]
+rail = ["33u"]
+ferrite = "MI1206L501R-10"
+
+[[supply]]
+name = "VDDREG"
+kind = "digital"
+# The supply table lists the pin beside the USB pins with the other VDDREG
+# pins (Power, Ground, and Voltage Reference Pinout I/O Descriptions).
+pads = ["VDDREG", "VDDREG_USB"]
+ground = "VSS"
+voltage = "1.8 V to 3.3 V, not above AVDD"
+each_pin = ["100n"]
+second = ["10n"]
+rail = ["33u"]
+ferrite = "MI1206L501R-10"
+
+[[supply]]
+name = "AVDD"
+kind = "analog"
+pads = ["AVDD"]
+ground = "AVSS"
+voltage = "1.8 V to 3.3 V, from the same supply as VDDIO"
+each_pin = ["100n"]
+second = ["10n"]
+rail = ["10u"]
+ferrite = "MI0805J102R-10"
+
+[[supply]]
+name = "VUSB3V3"
+kind = "digital"
+pads = ["VUSB3V3"]
+ground = "USBVSSA"
+voltage = "3.3 V +/-0.3 V, with VDDIO at the same voltage"
+each_pin = ["100n"]
+rail = ["4.7u"]
+# "This pin can be grounded when the USB feature is not used" (2.1 Basic
+# Connection Requirements).
+needed_for = ["usb-hs", "usb-fs"]
+otherwise = "ground"
+
+# --- single pins --------------------------------------------------------------
+# Going out from the pin: `series`, then a node with `pull` to a supply or
+# to ground and `capacitor` to ground. `use` names what the pin must be
+# doing for the entry to apply; with none it always applies.
+
+[[termination]]
+pad = "RESET_N"
+series = "1k"
+pull = "33k"
+to = "VDDIO"
+capacitor = "100n"
+note = "The capacitor is kept from the pin by the series resistor (2.3 External Reset Pin)."
+
+[[termination]]
+signal = "BSDAP_TMS_SWDIO"
+use = "swd"
+series = "22R"
+pull = "33k"
+to = "VDDIO"
+
+[[termination]]
+signal = "BSDAP_TCK_SWCLK"
+use = "swd"
+pull = "33k"
+to = "VDDIO"
+
+[[termination]]
+signal = "CPU0_SWO"
+use = "swd"
+series = "22R"
+pull = "33k"
+to = "VDDIO"
+
+[[termination]]
+pad = "USRBIAS"
+use = "usb-hs"
+pull = "270R"
+tolerance = "1%"
+to = "ground"
+note = "Required if using USB."

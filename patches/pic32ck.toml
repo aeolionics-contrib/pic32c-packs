@@ -1,0 +1,607 @@
+# SPDX-FileCopyrightText: 2026 Aeolionics, LLC
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Corrections to the PIC32CK packs, against DS60001795 revision H. Each
+# one records a ruling on a finding of the check. pic32c_packs/build.py
+# lists the operations.
+
+# Devices not to be relied on.
+[[unverified]]
+devices = "PIC32CK1012(SG|GC)0[01]\\d{3}"
+note = "Not listed as orderable in any package (2026-11-27), so nothing can be checked on a part. Open: the pack and Table 5-2 number the 48-pin package one pin apart, and the 1012 tables head the mux columns 0x0 to 0xC with no gap where the other tables skip 0x4."
+
+# Devices that cannot be bought (2026-11-27): the option-00 parts, which
+# have no Ethernet or CAN, in every package. Their pin data is checked and
+# patched like the 01 parts'.
+[[not_orderable]]
+devices = "PIC32CK\\d{4}(SG|GC)00\\d{3}"
+note = "Not listed as orderable (2026-11-27)."
+
+# The datasheet has the alternate Ethernet and SQI settings only in the
+# 48-pin table (Table 5-2, "ETH Alt" and "SQI Alt"). The pack gives them to
+# the 64- and 100-pin PIC32CK1012 as well. Ruling (2026-11-27): follow the
+# datasheet. Restore them if the vendor confirms them for those packages.
+[[patch]]
+id = "pic32ck1012-64-100-no-eth-alt"
+devices = "PIC32CK1012(SG|GC)0[01](064|100)"
+op = "remove-mux"
+function = "O"
+source = "DS60001795H, Tables 5-5 and 5-7 (no ETH Alt column); Table 5-2 (48-pin only)"
+reason = "Documented for the 48-pin package only."
+
+[[patch]]
+id = "pic32ck1012-64-100-no-sqi-alt"
+devices = "PIC32CK1012(SG|GC)0[01](064|100)"
+op = "remove-mux"
+function = "P"
+source = "DS60001795H, Tables 5-5 and 5-7 (no SQI Alt column); Table 5-2 (48-pin only)"
+reason = "Documented for the 48-pin package only."
+
+# The pack puts the JTAG and SWD signals on mux G (0x6), which is the
+# alternate timer setting. The datasheet has them in the PTC/Debug column,
+# headed 0xD, and the pack's own SVD describes 0xD as "Peripheral Touch
+# Controller and JTAG/SWD Debug Interfaces". Ruling (2026-11-27): 0xD, which
+# the pack letters N. For the 1025 and 2051; the 1012 is unverified.
+
+[[patch]]
+id = "jtag-swd-mux-tdi"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "set-function"
+signal = "BSDAP_TDI"
+pad = "PA00"
+function = "N"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 1 to 4, PTC/Debug column (0xD)"
+reason = "The debug signals are on the PTC/Debug setting, not the alternate timer setting."
+
+[[patch]]
+id = "jtag-swd-mux-tdo"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "set-function"
+signal = "BSDAP_TDO"
+pad = "PA01"
+function = "N"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 1 to 4, PTC/Debug column (0xD)"
+reason = "The debug signals are on the PTC/Debug setting, not the alternate timer setting."
+
+[[patch]]
+id = "jtag-swd-mux-tms-swdio"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "set-function"
+signal = "BSDAP_TMS_SWDIO"
+pad = "PA02"
+function = "N"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 1 to 4, PTC/Debug column (0xD)"
+reason = "The debug signals are on the PTC/Debug setting, not the alternate timer setting."
+
+[[patch]]
+id = "jtag-swd-mux-tck-swclk"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "set-function"
+signal = "BSDAP_TCK_SWCLK"
+pad = "PA03"
+function = "N"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 1 to 4, PTC/Debug column (0xD)"
+reason = "The debug signals are on the PTC/Debug setting, not the alternate timer setting."
+
+# The pack also gives PA02 and PA03 interrupt, SERCOM and clock functions.
+# The datasheet's tables show only SWDIO and SWCLK on them, and note 2 of
+# those tables calls them dedicated SWD pins, not recommended for GPIO use.
+# Ruling (2026-11-27): follow the datasheet, so that nothing else is ever
+# planned onto the debug pins.
+
+[[patch]]
+id = "swd-pins-only-pa02-no-eic-extint2"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "remove-signal"
+signal = "EIC_EXTINT2"
+pad = "PA02"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 3 and 4, and note 2"
+reason = "PA02 and PA03 are dedicated SWD pins."
+
+[[patch]]
+id = "swd-pins-only-pa02-no-sercom6-pad2"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "remove-signal"
+signal = "SERCOM6_PAD2"
+pad = "PA02"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 3 and 4, and note 2"
+reason = "PA02 and PA03 are dedicated SWD pins."
+
+[[patch]]
+id = "swd-pins-only-pa03-no-eic-extint3"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "remove-signal"
+signal = "EIC_EXTINT3"
+pad = "PA03"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 3 and 4, and note 2"
+reason = "PA02 and PA03 are dedicated SWD pins."
+
+[[patch]]
+id = "swd-pins-only-pa03-no-sercom6-pad3"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "remove-signal"
+signal = "SERCOM6_PAD3"
+pad = "PA03"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 3 and 4, and note 2"
+reason = "PA02 and PA03 are dedicated SWD pins."
+
+[[patch]]
+id = "swd-pins-only-pa03-no-gclk-io0"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "remove-signal"
+signal = "GCLK_IO0"
+pad = "PA03"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pins 3 and 4, and note 2"
+reason = "PA02 and PA03 are dedicated SWD pins."
+
+# The datasheet has the trace signals in the 0x7 column (which the pack's
+# SVD describes as "SQI/CAN/USB/CM33 Trace"). The pack's pin data has none.
+# Ruling (2026-11-27): add them on mux H (0x7), named as the datasheet
+# names them. The pack has no CPU0 instance, so one is added for them.
+
+[[patch]]
+id = "trace-swo"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "SWO"
+pad = "PA01"
+function = "H"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pin 2, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+[[patch]]
+id = "trace-tracedata3"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "TRACEDATA"
+index = "3"
+pad = "PA13"
+function = "H"
+source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+[[patch]]
+id = "trace-tracedata2"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "TRACEDATA"
+index = "2"
+pad = "PA14"
+function = "H"
+source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+[[patch]]
+id = "trace-tracedata1"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "TRACEDATA"
+index = "1"
+pad = "PA15"
+function = "H"
+source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+[[patch]]
+id = "trace-traceclk"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "TRACECLK"
+pad = "PA16"
+function = "H"
+source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+[[patch]]
+id = "trace-tracedata0"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+module = "CPU0"
+instance = "CPU0"
+group = "TRACEDATA"
+index = "0"
+pad = "PA17"
+function = "H"
+source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
+reason = "The trace signals are missing from the pack."
+
+# On 64 and 100 pins the pack has the full-speed USB pins as port pins PD03
+# and PD04, with an interrupt function each. The datasheet gives them no
+# port name, only USB_DM and USB_DP, and its Port D table has no PD03 or
+# PD04. The pack's own 144-pin devices have them as pads USB_DM and USB_DP.
+# Ruling (2026-11-27): dedicated USB pins, as the datasheet has them.
+
+[[patch]]
+id = "usb-fs-usb-dm-pad"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "rename-pad"
+from = "PD03"
+to = "USB_DM"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin, not a port pin."
+
+[[patch]]
+id = "usb-fs-usb-dm-no-eic-extint3"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "remove-signal"
+signal = "EIC_EXTINT3"
+pad = "USB_DM"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin has no port or interrupt function."
+
+[[patch]]
+id = "usb-fs-usb-dm-no-port-p99"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "remove-signal"
+signal = "PORT_P99"
+pad = "USB_DM"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin has no port or interrupt function."
+
+[[patch]]
+id = "usb-fs-usb-dp-pad"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "rename-pad"
+from = "PD04"
+to = "USB_DP"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin, not a port pin."
+
+[[patch]]
+id = "usb-fs-usb-dp-no-eic-extint4"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "remove-signal"
+signal = "EIC_EXTINT4"
+pad = "USB_DP"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin has no port or interrupt function."
+
+[[patch]]
+id = "usb-fs-usb-dp-no-port-p100"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+op = "remove-signal"
+signal = "PORT_P100"
+pad = "USB_DP"
+source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
+reason = "A dedicated USB pin has no port or interrupt function."
+
+# The pack and the datasheet name the supply pins differently. Ruling
+# (2026-11-27): the datasheet's names, which the schematic and the supply
+# rules are written against. Two are more than a label: the pack's VCCAP3
+# reads as a regulator capacitor pin where the datasheet has VUSB3V3, the
+# supply of the USB ports; and the datasheet sets VDDREG_USB apart from the
+# other VDDREG pins.
+
+[[patch]]
+id = "supply-names-gnd"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "rename-pad"
+from = "GND"
+to = "VSS"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9; Table 6-16 (power and ground signals)"
+reason = "The datasheet names the ground pins VSS."
+
+[[patch]]
+id = "supply-names-vssio"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "rename-pad"
+from = "VSSIO"
+to = "VSS"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9; Table 6-16 (power and ground signals)"
+reason = "The datasheet names this ground pin VSS like the others."
+
+[[patch]]
+id = "supply-names-vssa"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "rename-pad"
+from = "VSSA"
+to = "AVSS"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9; Table 6-16 (power and ground signals)"
+reason = "The datasheet names the analog ground AVSS."
+
+[[patch]]
+id = "supply-names-vdda"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "rename-pad"
+from = "VDDA"
+to = "AVDD"
+source = "DS60001795H, Tables 5-6, 5-8 and 5-9; Table 6-16 (power and ground signals); note 3 of the pinout tables"
+reason = "The datasheet names the analog supply AVDD in its pinout tables."
+
+[[patch]]
+id = "supply-names-vusb3v3"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "rename-pad"
+from = "VCCAP3"
+to = "VUSB3V3"
+source = "DS60001795H, Tables 5-8 (pin 79) and 5-9 (pin 112)"
+reason = "The supply of the USB ports, not a capacitor pin."
+
+[[patch]]
+id = "supply-names-vddreg-usb-100"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]100"
+op = "rename-pad"
+from = "VDDREG"
+to = "VDDREG_USB"
+pins = [83]
+source = "DS60001795H, Table 5-8, pin 83"
+reason = "The datasheet sets this pin apart from the other VDDREG pins."
+
+[[patch]]
+id = "supply-names-vddreg-usb-144"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]144"
+op = "rename-pad"
+from = "VDDREG"
+to = "VDDREG_USB"
+pins = [116]
+source = "DS60001795H, Table 5-9, pin 116"
+reason = "The datasheet sets this pin apart from the other VDDREG pins."
+
+# The packs have eight PIC32CK0512 devices. The datasheet does not mention
+# a 0512. Ruling (2026-11-27): leave them out.
+[[patch]]
+id = "no-0512-devices"
+devices = "PIC32CK0512(SG|GC)0[01]\\d{3}"
+op = "drop-device"
+source = "DS60001795H, Ordering Information and Table 5-1 on: memory sizes 1012, 1025 and 2051 only"
+reason = "Not in the datasheet."
+
+# The datasheet has a 144-ball TFBGA for the 1025 and 2051 (section 5.4.2,
+# Table 5-10), and the part is orderable. The packs have no pinout for it.
+# Ruling (2026-11-27): add it. The pins are Table 5-10's, with two pads
+# written as the pack and Table 5-9 write them (USB0ID for the table's
+# USBID, USRBIAS for its USBRBIAS). Its 144 pads are the 144-pin TQFP's, one
+# for one. Only the industrial-temperature variant is added: the datasheet
+# does not say whether the extended one comes in this package.
+[[patch]]
+id = "tfbga-144"
+devices = "PIC32CK(1025|2051)(SG|GC)01144"
+op = "add-pinout"
+pinout = "B144"
+package = "TFBGA144"
+variants = [{ ordercode = "{device}-I/HQB", like = "{device}-I/PH" }]
+source = "DS60001795H, Table 5-10; Ordering Information (HQB = 144L TFBGA)"
+reason = "A package of the device that the pack lacks."
+
+[patch.pins]
+A1 = "VSS"
+A2 = "PC13"
+A3 = "PC12"
+A4 = "PC11"
+A5 = "PC18"
+A6 = "PC17"
+A7 = "PC28"
+A8 = "PC15"
+A9 = "PC27"
+A10 = "PC26"
+A11 = "PC24"
+A12 = "VSS"
+B1 = "USB0PN"
+B2 = "VUSB3V3"
+B3 = "PC19"
+B4 = "PC20"
+B5 = "PC10"
+B6 = "PC16"
+B7 = "PC29"
+B8 = "PC09"
+B9 = "PC05"
+B10 = "PC25"
+B11 = "PC04"
+B12 = "PC03"
+C1 = "USB0PP"
+C2 = "USB0ID"
+C3 = "PD14"
+C4 = "PC14"
+C5 = "PC23"
+C6 = "PC21"
+C7 = "PC22"
+C8 = "PB24"
+C9 = "PB22"
+C10 = "PB16"
+C11 = "PC01"
+C12 = "PC02"
+D1 = "VBUS"
+D2 = "USRBIAS"
+D3 = "PD02"
+D4 = "USBVSSA"
+D5 = "VDDIO"
+D6 = "VDDIO"
+D7 = "PC07"
+D8 = "PC06"
+D9 = "VDDIO"
+D10 = "PB23"
+D11 = "PC00"
+D12 = "PB10"
+E1 = "PD00"
+E2 = "PD16"
+E3 = "PD13"
+E4 = "VDDREG_USB"
+E5 = "VSS"
+E6 = "VSS"
+E7 = "VDDREG"
+E8 = "VSS"
+E9 = "VDDIO"
+E10 = "PB21"
+E11 = "PB08"
+E12 = "PB09"
+F1 = "PD01"
+F2 = "PD17"
+F3 = "PD15"
+F4 = "VDDIO"
+F5 = "VSS"
+F6 = "AVSS"
+F7 = "VSS"
+F8 = "VDDIO"
+F9 = "VDDREG"
+F10 = "PB15"
+F11 = "PB17"
+F12 = "PB07"
+G1 = "USB_DM"
+G2 = "PD19"
+G3 = "PD18"
+G4 = "VDDIO"
+G5 = "VSS"
+G6 = "VSS"
+G7 = "VDDIO"
+G8 = "PB05"
+G9 = "PB14"
+G10 = "PB13"
+G11 = "PB25"
+G12 = "PB26"
+H1 = "USB_DP"
+H2 = "PD20"
+H3 = "PD08"
+H4 = "VDDIO"
+H5 = "VSS"
+H6 = "VDDIO"
+H7 = "AVDD"
+H8 = "PB18"
+H9 = "PB06"
+H10 = "PB19"
+H11 = "PB03"
+H12 = "PB04"
+J1 = "PD21"
+J2 = "PD12"
+J3 = "PD11"
+J4 = "PD09"
+J5 = "PD10"
+J6 = "PA16"
+J7 = "VDDIO"
+J8 = "VDDIO"
+J9 = "PB11"
+J10 = "PB12"
+J11 = "PB02"
+J12 = "PB20"
+K1 = "PD05"
+K2 = "PD06"
+K3 = "PA02"
+K4 = "PA03"
+K5 = "PA20"
+K6 = "PA15"
+K7 = "PA04"
+K8 = "PA08"
+K9 = "PB01"
+K10 = "PB00"
+K11 = "PA12"
+K12 = "PA11"
+L1 = "PD07"
+L2 = "PA00"
+L3 = "PA01"
+L4 = "RESET_N"
+L5 = "PA13"
+L6 = "PA24"
+L7 = "PA26"
+L8 = "PA27"
+L9 = "PA28"
+L10 = "PA19"
+L11 = "PA10"
+L12 = "PA09"
+M1 = "VSS"
+M2 = "PA21"
+M3 = "PA22"
+M4 = "PA23"
+M5 = "PA14"
+M6 = "PA17"
+M7 = "PA25"
+M8 = "PA05"
+M9 = "PA06"
+M10 = "PA07"
+M11 = "PA18"
+M12 = "VSS"
+
+# The pack has no SUPC output on any pin. The datasheet's signal table has
+# SUPC_BKOUT0 on PB05 and SUPC_BKOUT1 on PB13 (100 and 144 pins), and its
+# TFBGA table and SUPC chapter call them SUPC_OUT0 and SUPC_OUT1. Ruling
+# (2026-11-27): add them under those names, as fixed functions like the RTC
+# outputs.
+[[patch]]
+id = "supc-out0"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]\\d{3}"
+op = "add-signal"
+instance = "SUPC"
+group = "OUT"
+index = "0"
+pad = "PB05"
+function = "SUPC_OUT"
+source = "DS60001795H, SUPC signal table (SUPC_BKOUT0: pins 24, 37, 51, G8); Table 5-10, ball G8"
+reason = "The SUPC outputs are missing from the pack."
+
+[[patch]]
+id = "supc-out1"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01](100|144)"
+op = "add-signal"
+instance = "SUPC"
+group = "OUT"
+index = "1"
+pad = "PB13"
+function = "SUPC_OUT"
+source = "DS60001795H, SUPC signal table (SUPC_BKOUT1: pins 38, 52, G10); Table 5-10, ball G10"
+reason = "The SUPC outputs are missing from the pack."
+
+# Differences ruled to stand with no patch.
+
+[[accepted]]
+table = "5-9"
+pin = "22"
+note = "The datasheet's PA27 row repeats PA19's functions. Its TFBGA table (5-10, same die) agrees with the pack. Ruling (2026-11-27): the pack is right."
+
+# Not a disagreement: the text taken from the PDF does not give this row
+# cleanly. The other tables for the same die do, and they match the pack.
+[[accepted]]
+table = "5-9"
+pin = "73"
+note = "PC00: the cell ETH_REF_CLK/ETH_TX_CLK does not read cleanly; Table 5-8 has it, as the pack does."
+
+[[accepted]]
+table = "5-10"
+pin = "F2"
+note = "PD17: the cell EIC_EXTINT1 reads as two; Table 5-9 has it, as the pack does."
+
+[[accepted]]
+table = "5-10"
+pin = "K5"
+note = "The TFBGA table's PA20 row leaves out GCLK_IO2. Table 5-9 has it and Table 6-9 gives K5 for GCLK_IO2. Ruling (2026-11-27): the pack is right."
+
+# The TQFP pinout tables leave the SUPC outputs out. The signal table and
+# the TFBGA table have them (see the supc-out patches).
+
+[[accepted]]
+table = "5-6"
+pin = "24"
+kinds = ["signal-only-in-pack"]
+note = "PB05: the table leaves out the SUPC output that the signal table gives this pin."
+
+[[accepted]]
+table = "5-8"
+pin = "37"
+kinds = ["signal-only-in-pack"]
+note = "PB05: the table leaves out the SUPC output that the signal table gives this pin."
+
+[[accepted]]
+table = "5-8"
+pin = "38"
+kinds = ["signal-only-in-pack"]
+note = "PB13: the table leaves out the SUPC output that the signal table gives this pin."
+
+[[accepted]]
+table = "5-9"
+pin = "51"
+kinds = ["signal-only-in-pack"]
+note = "PB05: the table leaves out the SUPC output that the signal table gives this pin."
+
+[[accepted]]
+table = "5-9"
+pin = "52"
+kinds = ["signal-only-in-pack"]
+note = "PB13: the table leaves out the SUPC output that the signal table gives this pin."
