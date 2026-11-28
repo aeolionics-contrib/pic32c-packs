@@ -72,3 +72,7 @@ ADC_VREFH = "ADC_VREFP0"
 # Table 5-10 writes these two pads differently from Table 5-9 and the packs.
 USBID = "USB0ID"
 USBRBIAS = "USRBIAS"
+# The full-speed USB pins have no port name in the datasheet; they are port
+# pads PD03 and PD04 (see the patch file).
+USB_DM = "PD03"
+USB_DP = "PD04"

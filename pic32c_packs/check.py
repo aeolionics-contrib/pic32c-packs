@@ -6,8 +6,8 @@
 
 The result is a list of findings: places where the two disagree, and places
 where the datasheet could not be read well enough to tell. Neither source
-is taken as right. Each finding is for a person to rule on, and the ruling
-becomes a patch.
+is taken as right. Each finding is for a person to decide, and where the
+pack is the one to change, the decision becomes a patch.
 """
 
 import re
@@ -430,7 +430,7 @@ def report(
             lines.append(f"- {heading}: {counts[kind]}")
     lines += section(main, "##")
     if settled:
-        lines += ["", "## Accepted differences", "", "Ruled to stand with no patch.", ""]
+        lines += ["", "## Accepted differences", "", "Kept as they are, with no patch.", ""]
         for index, covered in sorted(settled.items()):
             ruling = rulings[index]
             lines.append(f"- Table {ruling['table']}, pin {ruling['pin']}: {ruling['note']} ({len(covered)} findings)")

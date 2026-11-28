@@ -9,8 +9,13 @@ generate from it (register crates, board support, schematic symbols) are
 only as right as that data. The datasheet is the other source for the same
 facts, and the two do not always agree.
 
-This is an early, local project. Nothing is published yet, and there are no
-patches yet: see Status.
+The corrections are meant for the vendor's packs, not to live here. Each
+patch records the datasheet table, or the test, that it rests on, so that it
+can be reported as it stands; and when a new version of a pack makes a patch
+unnecessary, the build stops on it and the patch is removed. Until then the
+corrected pack gives generators one set of pin data to share.
+
+So far it covers the PIC32CK SG01/SG00/GC01/GC00: see Status.
 
 ## What it does
 
@@ -19,9 +24,12 @@ patches yet: see Status.
   one source has and the other lacks, signals on different mux settings,
   packages and devices only one of them knows. It also lists the datasheet
   cells it could not read. Neither source is taken as right.
-- Each finding needs a ruling by a person. A ruling that the pack is wrong
-  becomes a patch in `patches/`, with the datasheet table it rests on and
-  the reason.
+- Each finding needs a decision by a person: the datasheet has its own
+  slips, and some differences are only a table the PDF's text does not
+  give cleanly. Where the pack is the one to change, the decision becomes a
+  patch in `patches/`, with the datasheet table it rests on and the
+  reason. Where it is not, the difference is recorded as accepted, with
+  why.
 - `build` applies the patches to the vendor's pack and writes the clean
   pack: the same files in the same layout, the patched ATDF files changed
   line by line and marked as changed, a `PATCHES.md` listing each change,
@@ -31,7 +39,6 @@ patches yet: see Status.
 - A device whose data cannot be settled is marked unverified in the patch
   file, with the reason. It stays in the clean pack; a generator should
   refuse to use it.
-
 - A pack says which pad is which, not what a pad needs. `support/*.toml`
   holds that for a family, entered by hand from the datasheet's schematic
   checklist: the capacitors at each supply pin and for each supply, the
@@ -46,9 +53,9 @@ patches yet: see Status.
   left out.
 
 What belongs in a patch is a correction that brings the pack in line with
-the datasheet, or with an erratum. What one generator needs to cope with
-correct data (a rename to avoid a clash in generated code, say) belongs
-with that generator.
+the datasheet, with an erratum, or with what a part is seen to do. What one
+generator needs to cope with correct data (a rename to avoid a clash in
+generated code, say) belongs with that generator.
 
 ## Use
 
@@ -95,23 +102,43 @@ which saves converting a 2,000-page PDF on every run.
 - PIC32CK SG01/SG00/GC01/GC00 only, against DS60001795 revision H. The
   check reads all seven pinout tables. Two rows and a few cells do not read
   cleanly and are reported as such.
-- The rulings are in `patches/pic32ck.toml`: the patches, the differences
-  accepted with no patch, and the PIC32CK1012 devices marked unverified.
-  Every finding on the PIC32CK1025 and PIC32CK2051 has one. The findings
-  on the PIC32CK1012 are on hold with the devices.
+- The decisions are in `patches/pic32ck.toml`: 42 patches, 20 differences
+  accepted with no patch, and the PIC32CK1012 devices marked unverified
+  (the PIC32CK product page lists none, so there was no part to check
+  on). Every finding on the PIC32CK1025 and PIC32CK2051 has a decision,
+  and the check of the patched packs leaves none open. The findings on the
+  PIC32CK1012 are on hold with the devices.
+- Checked against Microchip.PIC32CK-SG_DFP 1.11.288 and
+  Microchip.PIC32CK-GC_DFP 1.5.239.
+- The full-speed USB pins are kept as port pads PD03 and PD04 with USB on
+  a mux setting, against the datasheet, which gives them no port name: a
+  USB driver has to select that setting before the bus works. The patch
+  file has the reasoning.
 - `check --patches` lists accepted differences and the findings on
   unverified devices apart from the open ones. `check --pack` also takes a
   clean pack's directory, to see what the patches leave.
-- `build` cannot yet correct the pack's ordering codes, which do not match
-  the datasheet's package codes. It leaves the pack's description file
-  (`.pdsc`) as it is, so that file still lists devices a patch dropped.
+- The ordering codes of the twelve listed devices are the ones that can be
+  ordered (`-I/4KB`, not the pack's `-I/PH`), from the datasheet's
+  ordering information and each device's product page, in both
+  temperature grades. The tape-and-reel, `-SL3` and `VAO` variants those
+  pages also list are not added. The support file says which package each
+  code is, and the numbers of Microchip's outline and land pattern
+  drawings for it, so that a generator can lead from an ordering code to
+  the footprint.
+- `build` leaves the pack's description file (`.pdsc`) as it is, so that
+  file still lists devices a patch dropped.
 - The clean pack still carries the vendor's pack name and description
   file. It must get a name of its own before it is published anywhere.
 - Only pin data is checked. Registers (the SVD files) are not.
 - The support file for the PIC32CK has the supplies, reset, SWD and the
-  USB bias resistor from the checklist figure. It does not yet have the
-  crystals, the JTAG and trace resistors, the ADC reference or the QFN's
-  exposed pad. Nothing checks it against the datasheet: the figure is a
+  USB bias resistor from the checklist figure, and the packages. It does
+  not yet have the crystals, the JTAG and trace resistors or the ADC
+  reference.
+- Every leaded package has an exposed pad, which the checklist ties to
+  VSS and which neither the pinout tables nor the pack give a pin. The
+  patches add it as a VSS pin numbered one past the last lead (65, 101,
+  145), as footprints number it, so that a symbol made from the pack
+  connects it. Nothing checks it against the datasheet: the figure is a
   drawing, so it is read by a person.
 
 ## Licence

@@ -246,6 +246,25 @@ class Build(unittest.TestCase):
             self.assertTrue((out / "atdf/DEV9.atdf").exists())
             self.assertEqual(json.loads((out / "clean-pack.json").read_text())["dropped"], ["DEV8"])
 
+    def test_add_pin_goes_after_the_pinouts_last(self):
+        patch = {"id": "pad", "devices": "DEV8", "op": "add-pin", "pinout": "P8", "position": "9", "pad": "VSS", "source": "s", "reason": "r"}
+        text, changed = build.apply_patch(ATDF, patch)
+        self.assertEqual(changed, 1)
+        self.assertEqual(atdf.read_device(text.encode()).pinouts["P8"]["9"], "VSS")
+        self.assertIn('<pin position="9" pad="VSS"/>\n    </pinout>', text)
+        # Already there: nothing to do, which the build reports as a stale patch.
+        self.assertEqual(build.apply_patch(text, patch)[1], 0)
+
+    def test_set_ordercode_changes_one_packages_code(self):
+        # Two packages share a placeholder code; only the one named changes.
+        both = '  <variant ordercode="DEV8-I/AA" package="QFN8" pinout="P8"/>\n    <variant ordercode="DEV8-I/AA" package="TQFP8" pinout="P8"/>\n  </variants>'
+        two = ATDF.replace("</variants>", both)
+        patch = {"id": "code", "devices": "DEV8", "op": "set-ordercode", "package": "QFN8", "from": "{device}-I/AA", "to": "{device}-I/XYZ", "source": "s", "reason": "r"}
+        text, applied = build.patch_device(two, "DEV8", [patch])
+        self.assertEqual(applied, [("code", 1)])
+        codes = sorted((variant.ordercode, variant.package) for variant in atdf.read_device(text.encode()).variants)
+        self.assertEqual(codes, [("DEV8-I/AA", "TQFP8"), ("DEV8-I/XX", "SOIC8"), ("DEV8-I/XYZ", "QFN8")])
+
     def test_remove_mux(self):
         patch = {"id": "m", "devices": "DEV8", "op": "remove-mux", "function": "C", "source": "s", "reason": "r"}
         text, changed = build.apply_patch(ATDF, patch)
@@ -268,13 +287,15 @@ class Build(unittest.TestCase):
         "source": "datasheet, checklist",
         "supply": [{"name": "VDD", "pads": ["VDD"], "ground": "VSS", "each_pin": ["100n"], "rail": ["10u"]}],
         "termination": [{"signal": "CAN0_TX", "use": "can", "series": "22R", "pull": "33k", "to": "VDD"}],
+        "package": [{"name": "SOIC8", "code": "XX", "description": "8-lead SOIC", "exposed_pad": False, "outline": "C04-1", "land_pattern": "C04-2"}],
     }
 
     def test_support_file_goes_into_the_clean_pack(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "out"
             lines = build.build_pack(self.pack(folder), str(out), {"patch": [self.RENAME]}, self.SUPPORT)
-            self.assertEqual(lines[-1], "support: 1 supplies, 1 terminations")
+            self.assertEqual(lines[-1], "support: 1 supplies, 1 terminations, 1 packages")
+            self.assertEqual(json.loads((out / "support.json").read_text())["package"][0]["outline"], "C04-1")
             self.assertEqual(json.loads((out / "clean-pack.json").read_text())["support"], "support.json")
             written = json.loads((out / "support.json").read_text())
             self.assertEqual(written["supply"][0]["source"], "datasheet, checklist")
@@ -295,6 +316,12 @@ class Build(unittest.TestCase):
         for change in bad:
             with self.assertRaises(support.SupportError):
                 support.check({**self.SUPPORT, **change}, pads, signals)
+        # A package the pack does not have, and a code none of its ordering codes ends in.
+        packages = {"SOIC8": {"DEV8-I/XX"}}
+        support.check(self.SUPPORT, pads, signals, packages)
+        for change in ({"name": "SOIC9"}, {"code": "YY"}):
+            with self.assertRaises(support.SupportError):
+                support.check({**self.SUPPORT, "package": [{**self.SUPPORT["package"][0], **change}]}, pads, signals, packages)
 
     def test_patch_that_changes_nothing_is_an_error(self):
         stale = {**self.RENAME, "from": "GROUND"}

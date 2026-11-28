@@ -3,24 +3,29 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # Corrections to the PIC32CK packs, against DS60001795 revision H. Each
-# one records a ruling on a finding of the check. pic32c_packs/build.py
+# one records a decision on a finding of the check. pic32c_packs/build.py
 # lists the operations.
+
+# The devices Microchip lists are those on the PIC32CK product page,
+# https://www.microchip.com/en-us/products/microcontrollers/32-bit-mcus/pic32-sam/pic32ck-sg-gc
+# On 2026-11-27 it listed the PIC32CK1025 and PIC32CK2051, SG01 and GC01, in
+# 64, 100 and 144 pins: twelve devices.
 
 # Devices not to be relied on.
 [[unverified]]
 devices = "PIC32CK1012(SG|GC)0[01]\\d{3}"
-note = "Not listed as orderable in any package (2026-11-27), so nothing can be checked on a part. Open: the pack and Table 5-2 number the 48-pin package one pin apart, and the 1012 tables head the mux columns 0x0 to 0xC with no gap where the other tables skip 0x4."
+note = "Not listed on the PIC32CK product page (2026-11-27), in any package, so nothing could be checked on a part. Open: the pack and Table 5-2 number the 48-pin package one pin apart, and the 1012 tables head the mux columns 0x0 to 0xC with no gap where the other tables skip 0x4."
 
-# Devices that cannot be bought (2026-11-27): the option-00 parts, which
-# have no Ethernet or CAN, in every package. Their pin data is checked and
+# Devices not listed on the PIC32CK product page (2026-11-27): the
+# option-00 parts, which have no Ethernet or CAN, in every package. Their pin data is checked and
 # patched like the 01 parts'.
 [[not_orderable]]
 devices = "PIC32CK\\d{4}(SG|GC)00\\d{3}"
-note = "Not listed as orderable (2026-11-27)."
+note = "Not listed on the PIC32CK product page (2026-11-27)."
 
 # The datasheet has the alternate Ethernet and SQI settings only in the
 # 48-pin table (Table 5-2, "ETH Alt" and "SQI Alt"). The pack gives them to
-# the 64- and 100-pin PIC32CK1012 as well. Ruling (2026-11-27): follow the
+# the 64- and 100-pin PIC32CK1012 as well. Decision (2026-11-27): follow the
 # datasheet. Restore them if the vendor confirms them for those packages.
 [[patch]]
 id = "pic32ck1012-64-100-no-eth-alt"
@@ -41,7 +46,7 @@ reason = "Documented for the 48-pin package only."
 # The pack puts the JTAG and SWD signals on mux G (0x6), which is the
 # alternate timer setting. The datasheet has them in the PTC/Debug column,
 # headed 0xD, and the pack's own SVD describes 0xD as "Peripheral Touch
-# Controller and JTAG/SWD Debug Interfaces". Ruling (2026-11-27): 0xD, which
+# Controller and JTAG/SWD Debug Interfaces". Decision (2026-11-27): 0xD, which
 # the pack letters N. For the 1025 and 2051; the 1012 is unverified.
 
 [[patch]]
@@ -87,7 +92,7 @@ reason = "The debug signals are on the PTC/Debug setting, not the alternate time
 # The pack also gives PA02 and PA03 interrupt, SERCOM and clock functions.
 # The datasheet's tables show only SWDIO and SWCLK on them, and note 2 of
 # those tables calls them dedicated SWD pins, not recommended for GPIO use.
-# Ruling (2026-11-27): follow the datasheet, so that nothing else is ever
+# Decision (2026-11-27): follow the datasheet, so that nothing else is ever
 # planned onto the debug pins.
 
 [[patch]]
@@ -137,7 +142,7 @@ reason = "PA02 and PA03 are dedicated SWD pins."
 
 # The datasheet has the trace signals in the 0x7 column (which the pack's
 # SVD describes as "SQI/CAN/USB/CM33 Trace"). The pack's pin data has none.
-# Ruling (2026-11-27): add them on mux H (0x7), named as the datasheet
+# Decision (2026-11-27): add them on mux H (0x7), named as the datasheet
 # names them. The pack has no CPU0 instance, so one is added for them.
 
 [[patch]]
@@ -150,7 +155,7 @@ group = "SWO"
 pad = "PA01"
 function = "H"
 source = "DS60001795H, Tables 5-6, 5-8 and 5-9, pin 2, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
 [[patch]]
 id = "trace-tracedata3"
@@ -163,7 +168,7 @@ index = "3"
 pad = "PA13"
 function = "H"
 source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
 [[patch]]
 id = "trace-tracedata2"
@@ -176,7 +181,7 @@ index = "2"
 pad = "PA14"
 function = "H"
 source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
 [[patch]]
 id = "trace-tracedata1"
@@ -189,7 +194,7 @@ index = "1"
 pad = "PA15"
 function = "H"
 source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
 [[patch]]
 id = "trace-traceclk"
@@ -201,7 +206,7 @@ group = "TRACECLK"
 pad = "PA16"
 function = "H"
 source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
 [[patch]]
 id = "trace-tracedata0"
@@ -214,69 +219,41 @@ index = "0"
 pad = "PA17"
 function = "H"
 source = "DS60001795H, Tables 5-8 and 5-9, 0x7 column"
-reason = "The trace signals are missing from the pack."
+reason = "The pack has no trace signals."
 
-# On 64 and 100 pins the pack has the full-speed USB pins as port pins PD03
-# and PD04, with an interrupt function each. The datasheet gives them no
-# port name, only USB_DM and USB_DP, and its Port D table has no PD03 or
-# PD04. The pack's own 144-pin devices have them as pads USB_DM and USB_DP.
-# Ruling (2026-11-27): dedicated USB pins, as the datasheet has them.
+# The full-speed USB pins. The datasheet names them USB_DM and USB_DP, gives
+# them no port name, and its Port D table has no PD03 or PD04. The pack puts
+# the USB signals on pads PD03 and PD04 at mux H in every package, with a
+# port function and an interrupt line each; its 64- and 100-pin pinouts name
+# the pins PD03 and PD04, its 144-pin pinout USB_DM and USB_DP, so on 144
+# pins the signals sit on pads no pin has.
+# Decision (2026-11-27, replacing one of the same day that followed the
+# datasheet): port pads, as the pack's signals have them. The silicon
+# decides it: a full-speed USB driver has to select mux H on PD04 and PD03,
+# and without that the bus reads as disconnected (pic32c-hal's `usb`, run on
+# the 144-pin part). Whether the port and interrupt functions work on these
+# pads has not been tried. The datasheet's names are aliases in the family
+# file.
 
 [[patch]]
-id = "usb-fs-usb-dm-pad"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+id = "usb-fs-pd03-on-144"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]144"
 op = "rename-pad"
-from = "PD03"
-to = "USB_DM"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin, not a port pin."
+from = "USB_DM"
+to = "PD03"
+source = "The pack's own USB_DM signal: pad PD03, mux H. Tested: a full-speed USB driver has to select mux H on PD03."
+reason = "The pin is port pad PD03, as on 64 and 100 pins; the 144-pin pinout named it for its USB function."
 
 [[patch]]
-id = "usb-fs-usb-dm-no-eic-extint3"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
-op = "remove-signal"
-signal = "EIC_EXTINT3"
-pad = "USB_DM"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin has no port or interrupt function."
-
-[[patch]]
-id = "usb-fs-usb-dm-no-port-p99"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
-op = "remove-signal"
-signal = "PORT_P99"
-pad = "USB_DM"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin has no port or interrupt function."
-
-[[patch]]
-id = "usb-fs-usb-dp-pad"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
+id = "usb-fs-pd04-on-144"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]144"
 op = "rename-pad"
-from = "PD04"
-to = "USB_DP"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin, not a port pin."
+from = "USB_DP"
+to = "PD04"
+source = "The pack's own USB_DP signal: pad PD04, mux H. Tested: a full-speed USB driver has to select mux H on PD04."
+reason = "The pin is port pad PD04, as on 64 and 100 pins; the 144-pin pinout named it for its USB function."
 
-[[patch]]
-id = "usb-fs-usb-dp-no-eic-extint4"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
-op = "remove-signal"
-signal = "EIC_EXTINT4"
-pad = "USB_DP"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin has no port or interrupt function."
-
-[[patch]]
-id = "usb-fs-usb-dp-no-port-p100"
-devices = "PIC32CK(1025|2051)(SG|GC)0[01](064|100)"
-op = "remove-signal"
-signal = "PORT_P100"
-pad = "USB_DP"
-source = "DS60001795H, Tables 5-6 and 5-8; Table 6-15 (Port D pins)"
-reason = "A dedicated USB pin has no port or interrupt function."
-
-# The pack and the datasheet name the supply pins differently. Ruling
+# The pack and the datasheet name the supply pins differently. Decision
 # (2026-11-27): the datasheet's names, which the schematic and the supply
 # rules are written against. Two are more than a label: the pack's VCCAP3
 # reads as a regulator capacitor pin where the datasheet has VUSB3V3, the
@@ -349,7 +326,7 @@ source = "DS60001795H, Table 5-9, pin 116"
 reason = "The datasheet sets this pin apart from the other VDDREG pins."
 
 # The packs have eight PIC32CK0512 devices. The datasheet does not mention
-# a 0512. Ruling (2026-11-27): leave them out.
+# a 0512. Decision (2026-11-27): leave them out.
 [[patch]]
 id = "no-0512-devices"
 devices = "PIC32CK0512(SG|GC)0[01]\\d{3}"
@@ -358,20 +335,25 @@ source = "DS60001795H, Ordering Information and Table 5-1 on: memory sizes 1012,
 reason = "Not in the datasheet."
 
 # The datasheet has a 144-ball TFBGA for the 1025 and 2051 (section 5.4.2,
-# Table 5-10), and the part is orderable. The packs have no pinout for it.
-# Ruling (2026-11-27): add it. The pins are Table 5-10's, with two pads
-# written as the pack and Table 5-9 write them (USB0ID for the table's
-# USBID, USRBIAS for its USBRBIAS). Its 144 pads are the 144-pin TQFP's, one
-# for one. Only the industrial-temperature variant is added: the datasheet
-# does not say whether the extended one comes in this package.
+# Table 5-10), with an ordering code of its own (HQB), and Microchip's page
+# for each of the four 144-pin devices lists it to order in both temperature
+# grades, -I/HQB and -E/HQB (https://www.microchip.com/en-us/product/ and
+# the device's name, 2026-11-27). The packs have no pinout for it.
+# Decision (2026-11-27): add it, in both grades. The pins are Table 5-10's,
+# with two pads written as the pack and Table 5-9 write them (USB0ID for the
+# table's USBID, USRBIAS for its USBRBIAS). Its 144 pads are the 144-pin
+# TQFP's, one for one.
 [[patch]]
 id = "tfbga-144"
 devices = "PIC32CK(1025|2051)(SG|GC)01144"
 op = "add-pinout"
 pinout = "B144"
 package = "TFBGA144"
-variants = [{ ordercode = "{device}-I/HQB", like = "{device}-I/PH" }]
-source = "DS60001795H, Table 5-10; Ordering Information (HQB = 144L TFBGA)"
+variants = [
+    { ordercode = "{device}-I/HQB", like = "{device}-I/PH" },
+    { ordercode = "{device}-E/HQB", like = "{device}-E/PH" },
+]
+source = "DS60001795H, Table 5-10; Ordering Information (HQB = 144L TFBGA). The devices' product pages for the two grades."
 reason = "A package of the device that the pack lacks."
 
 [patch.pins]
@@ -447,7 +429,7 @@ F9 = "VDDREG"
 F10 = "PB15"
 F11 = "PB17"
 F12 = "PB07"
-G1 = "USB_DM"
+G1 = "PD03"
 G2 = "PD19"
 G3 = "PD18"
 G4 = "VDDIO"
@@ -459,7 +441,7 @@ G9 = "PB14"
 G10 = "PB13"
 G11 = "PB25"
 G12 = "PB26"
-H1 = "USB_DP"
+H1 = "PD04"
 H2 = "PD20"
 H3 = "PD08"
 H4 = "VDDIO"
@@ -520,9 +502,151 @@ M10 = "PA07"
 M11 = "PA18"
 M12 = "VSS"
 
+# The exposed pad. Each leaded package has one (54.2 Package Drawings), and
+# the schematic checklist's figure draws it tied to VSS, but the pinout
+# tables and the pack give it no pin. A footprint has to number it, and a
+# symbol needs a pin for it or the pad is left off the netlist.
+# Decision (2026-11-27): a VSS pin numbered one past the last lead, as
+# footprints number an exposed pad (65, 101, 145); Microchip's own Curiosity
+# Ultra design numbers the 144-lead TQFP's 145. Not on the TFBGA, which has
+# none. For the 1025 and 2051.
+
+[[patch]]
+id = "exposed-pad-p64"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]064"
+op = "add-pin"
+pinout = "P64"
+position = "65"
+pad = "VSS"
+source = "DS60001795H, 55.1 Schematic Checklist (the figure's PAD, on VSS); 54.2 Package Drawings (64-lead TQFP, exposed pad)"
+reason = "The exposed pad is a connection of the package, to VSS, and has no pin in the pack."
+
+[[patch]]
+id = "exposed-pad-p64-1"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]064"
+op = "add-pin"
+pinout = "P64_1"
+position = "65"
+pad = "VSS"
+source = "DS60001795H, 55.1 Schematic Checklist (the figure's PAD, on VSS); 54.2 Package Drawings (64-lead VQFN, exposed pad)"
+reason = "The exposed pad is a connection of the package, to VSS, and has no pin in the pack."
+
+[[patch]]
+id = "exposed-pad-p100"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]100"
+op = "add-pin"
+pinout = "P100"
+position = "101"
+pad = "VSS"
+source = "DS60001795H, 55.1 Schematic Checklist (the figure's PAD, on VSS); 54.2 Package Drawings (100-lead TQFP, exposed pad)"
+reason = "The exposed pad is a connection of the package, to VSS, and has no pin in the pack."
+
+[[patch]]
+id = "exposed-pad-p144"
+devices = "PIC32CK(1025|2051)(SG|GC)0[01]144"
+op = "add-pin"
+pinout = "P144"
+position = "145"
+pad = "VSS"
+source = "DS60001795H, 55.1 Schematic Checklist (the figure's PAD, on VSS); 54.2 Package Drawings (144-lead TQFP, exposed pad)"
+reason = "The exposed pad is a connection of the package, to VSS, and has no pin in the pack."
+
+# Ordering codes. The pack ends a device's codes in letters the datasheet
+# and Microchip's product pages do not use (AA for both 64-pin packages, DD,
+# PH). The datasheet's ordering information gives each package its code
+# (LZX = 64L VQFN, 3ZB = 64L TQFP, 4SB = 100L TQFP, 4KB = 144L TQFP,
+# HQB = 144L TFBGA), and each listed device's page
+# (https://www.microchip.com/en-us/product/ and the device's name, read
+# 2026-11-27) lists those codes to order in both temperature grades.
+# Decision (2026-11-27): the codes that can be ordered, since the code is
+# what names the package, and so its outline and footprint. For the twelve
+# listed devices. Their pages also list variants of the same packages that
+# the pack has no entry for, and that are not added: tape and reel (T),
+# -SL3 and VAO.
+
+[[patch]]
+id = "ordercode-qfn64-i"
+devices = "PIC32CK(1025|2051)(SG|GC)01064"
+op = "set-ordercode"
+package = "QFN64"
+from = "{device}-I/AA"
+to = "{device}-I/LZX"
+source = "DS60001795H, Ordering Information (LZX = 64L VQFN); the devices' product pages"
+reason = "The 64-lead VQFN's ordering code, industrial temperature, is LZX."
+
+[[patch]]
+id = "ordercode-qfn64-e"
+devices = "PIC32CK(1025|2051)(SG|GC)01064"
+op = "set-ordercode"
+package = "QFN64"
+from = "{device}-E/AA"
+to = "{device}-E/LZX"
+source = "DS60001795H, Ordering Information (LZX = 64L VQFN); the devices' product pages"
+reason = "The 64-lead VQFN's ordering code, extended temperature, is LZX."
+
+[[patch]]
+id = "ordercode-tqfp64-i"
+devices = "PIC32CK(1025|2051)(SG|GC)01064"
+op = "set-ordercode"
+package = "TQFP64"
+from = "{device}-I/AA"
+to = "{device}-I/3ZB"
+source = "DS60001795H, Ordering Information (3ZB = 64L TQFP); the devices' product pages"
+reason = "The 64-lead TQFP's ordering code, industrial temperature, is 3ZB."
+
+[[patch]]
+id = "ordercode-tqfp64-e"
+devices = "PIC32CK(1025|2051)(SG|GC)01064"
+op = "set-ordercode"
+package = "TQFP64"
+from = "{device}-E/AA"
+to = "{device}-E/3ZB"
+source = "DS60001795H, Ordering Information (3ZB = 64L TQFP); the devices' product pages"
+reason = "The 64-lead TQFP's ordering code, extended temperature, is 3ZB."
+
+[[patch]]
+id = "ordercode-tqfp100-i"
+devices = "PIC32CK(1025|2051)(SG|GC)01100"
+op = "set-ordercode"
+package = "TQFP100"
+from = "{device}-I/DD"
+to = "{device}-I/4SB"
+source = "DS60001795H, Ordering Information (4SB = 100L TQFP); the devices' product pages"
+reason = "The 100-lead TQFP's ordering code, industrial temperature, is 4SB."
+
+[[patch]]
+id = "ordercode-tqfp100-e"
+devices = "PIC32CK(1025|2051)(SG|GC)01100"
+op = "set-ordercode"
+package = "TQFP100"
+from = "{device}-E/DD"
+to = "{device}-E/4SB"
+source = "DS60001795H, Ordering Information (4SB = 100L TQFP); the devices' product pages"
+reason = "The 100-lead TQFP's ordering code, extended temperature, is 4SB."
+
+[[patch]]
+id = "ordercode-tqfp144-i"
+devices = "PIC32CK(1025|2051)(SG|GC)01144"
+op = "set-ordercode"
+package = "TQFP144"
+from = "{device}-I/PH"
+to = "{device}-I/4KB"
+source = "DS60001795H, Ordering Information (4KB = 144L TQFP); the devices' product pages"
+reason = "The 144-lead TQFP's ordering code, industrial temperature, is 4KB."
+
+[[patch]]
+id = "ordercode-tqfp144-e"
+devices = "PIC32CK(1025|2051)(SG|GC)01144"
+op = "set-ordercode"
+package = "TQFP144"
+from = "{device}-E/PH"
+to = "{device}-E/4KB"
+source = "DS60001795H, Ordering Information (4KB = 144L TQFP); the devices' product pages"
+reason = "The 144-lead TQFP's ordering code, extended temperature, is 4KB."
+
 # The pack has no SUPC output on any pin. The datasheet's signal table has
 # SUPC_BKOUT0 on PB05 and SUPC_BKOUT1 on PB13 (100 and 144 pins), and its
-# TFBGA table and SUPC chapter call them SUPC_OUT0 and SUPC_OUT1. Ruling
+# TFBGA table and SUPC chapter call them SUPC_OUT0 and SUPC_OUT1. Decision
 # (2026-11-27): add them under those names, as fixed functions like the RTC
 # outputs.
 [[patch]]
@@ -535,7 +659,7 @@ index = "0"
 pad = "PB05"
 function = "SUPC_OUT"
 source = "DS60001795H, SUPC signal table (SUPC_BKOUT0: pins 24, 37, 51, G8); Table 5-10, ball G8"
-reason = "The SUPC outputs are missing from the pack."
+reason = "The pack has no SUPC outputs."
 
 [[patch]]
 id = "supc-out1"
@@ -547,14 +671,69 @@ index = "1"
 pad = "PB13"
 function = "SUPC_OUT"
 source = "DS60001795H, SUPC signal table (SUPC_BKOUT1: pins 38, 52, G10); Table 5-10, ball G10"
-reason = "The SUPC outputs are missing from the pack."
+reason = "The pack has no SUPC outputs."
 
-# Differences ruled to stand with no patch.
+# Differences kept as they are, with no patch.
+
+[[accepted]]
+table = "5-6"
+pin = "65"
+note = "The exposed pad, which the pinout table does not list. Decision (2026-11-27): a VSS pin numbered one past the last lead."
+
+[[accepted]]
+table = "5-8"
+pin = "101"
+note = "The exposed pad, which the pinout table does not list. Decision (2026-11-27): a VSS pin numbered one past the last lead."
+
+[[accepted]]
+table = "5-9"
+pin = "145"
+note = "The exposed pad, which the pinout table does not list. Decision (2026-11-27): a VSS pin numbered one past the last lead."
+
+[[accepted]]
+table = "5-6"
+pin = "54"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-6"
+pin = "55"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-8"
+pin = "89"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-8"
+pin = "90"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-9"
+pin = "122"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-9"
+pin = "123"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-10"
+pin = "G1"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
+
+[[accepted]]
+table = "5-10"
+pin = "H1"
+note = "A full-speed USB pin, which the datasheet names USB_DM or USB_DP with no port name and no other function. Decision (2026-11-27): it is port pad PD03 or PD04 with USB on mux H, as the pack's signals have it and as a USB driver has to set it up; the pack's interrupt function on it is kept, untried."
 
 [[accepted]]
 table = "5-9"
 pin = "22"
-note = "The datasheet's PA27 row repeats PA19's functions. Its TFBGA table (5-10, same die) agrees with the pack. Ruling (2026-11-27): the pack is right."
+note = "The datasheet's PA27 row repeats PA19's functions. Its TFBGA table (5-10, same die) agrees with the pack. Decision (2026-11-27): the pack is right."
 
 # Not a disagreement: the text taken from the PDF does not give this row
 # cleanly. The other tables for the same die do, and they match the pack.
@@ -571,7 +750,7 @@ note = "PD17: the cell EIC_EXTINT1 reads as two; Table 5-9 has it, as the pack d
 [[accepted]]
 table = "5-10"
 pin = "K5"
-note = "The TFBGA table's PA20 row leaves out GCLK_IO2. Table 5-9 has it and Table 6-9 gives K5 for GCLK_IO2. Ruling (2026-11-27): the pack is right."
+note = "The TFBGA table's PA20 row leaves out GCLK_IO2. Table 5-9 has it and Table 6-9 gives K5 for GCLK_IO2. Decision (2026-11-27): the pack is right."
 
 # The TQFP pinout tables leave the SUPC outputs out. The signal table and
 # the TFBGA table have them (see the supc-out patches).

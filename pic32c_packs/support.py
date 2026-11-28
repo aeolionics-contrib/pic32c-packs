@@ -27,6 +27,11 @@ A file has:
 The file records what the datasheet shows. Which of it a design fits (the
 second capacitors, a ferrite on a digital supply) is for the generator
 and the designer: `kind` and `second` are there so they can tell.
+`[[package]]`        a package by the pack's `name` for it: the ordering
+                     `code`, a `description`, whether it has an
+                     `exposed_pad`, and the vendor's drawings of its
+                     `outline` and `land_pattern`, which a footprint is
+                     made from.
 `[[termination]]`    one pin, named by `pad` or by `signal`: `series`
                      resistor, then `pull` resistor `to` a supply's name
                      or "ground", and `capacitor` to ground. `use` limits
@@ -37,6 +42,7 @@ import re
 
 _VALUE = re.compile(r"\d+(\.\d+)?[pnumkM]?|\d+R(\d+)?")
 _SUPPLY_KEYS = {"name", "pads", "ground", "kind", "voltage", "each_pin", "second", "rail", "ferrite", "needed_for", "otherwise", "source", "note"}
+_PACKAGE_KEYS = {"name", "code", "description", "exposed_pad", "outline", "land_pattern", "source", "note"}
 _TERMINATION_KEYS = {"pad", "signal", "use", "series", "pull", "to", "capacitor", "tolerance", "source", "note"}
 
 
@@ -52,12 +58,14 @@ def _values(entry: dict, keys: tuple[str, ...], where: str) -> None:
                 raise SupportError(f"{where}: {key} {value!r} is not a value such as 100n, 33u, 22R or 1k")
 
 
-def check(data: dict, pads: set[str], signals: set[str]) -> dict:
+def check(data: dict, pads: set[str], signals: set[str], packages: dict[str, set[str]] | None = None) -> dict:
     """Validate a support file against the pack it goes with.
 
     `pads` and `signals` are every pad and signal name of the devices it
-    is for, so that a misspelt name is caught here. Returns the file as it
-    goes into the clean pack, each entry with its source.
+    is for, and `packages` their packages with the ordering codes of each,
+    so that a misspelt name or a code the pack does not have is caught
+    here. Returns the file as it goes into the clean pack, each entry with
+    its source.
     """
     for key in ("devices", "source"):
         if not data.get(key):
@@ -100,10 +108,24 @@ def check(data: dict, pads: set[str], signals: set[str]) -> dict:
             raise SupportError(f"{where}: to {entry['to']!r} is neither ground nor a supply's name")
         terminations.append({"source": data["source"], **entry})
 
+    described = []
+    for entry in data.get("package", []):
+        where = f"package {entry.get('name', '?')}"
+        unknown = set(entry) - _PACKAGE_KEYS
+        if unknown or not entry.get("name") or not entry.get("code"):
+            raise SupportError(f"{where}: needs name and code" + (f"; unknown: {', '.join(sorted(unknown))}" if unknown else ""))
+        if packages is not None:
+            if entry["name"] not in packages:
+                raise SupportError(f"{where}: no device has that package")
+            if not any(code.endswith("/" + entry["code"]) for code in packages[entry["name"]]):
+                raise SupportError(f"{where}: no ordering code of it ends in {entry['code']}")
+        described.append({"source": data["source"], **entry})
+
     return {
         "family": data.get("family", ""),
         "devices": data["devices"],
         "source": data["source"],
         "supply": supplies,
         "termination": terminations,
+        "package": described,
     }

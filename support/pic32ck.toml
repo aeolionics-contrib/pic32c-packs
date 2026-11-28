@@ -114,3 +114,50 @@ pull = "270R"
 tolerance = "1%"
 to = "ground"
 note = "Required if using USB."
+
+# --- packages -----------------------------------------------------------------
+# The package behind each ordering code, by the pack's name for it, with
+# Microchip's drawings of its outline and its recommended land pattern: what
+# a footprint is made from. Every one has an exposed pad or, the TFBGA,
+# balls; the checklist figure ties the pad to VSS.
+# DS60001795H, Ordering Information and 54.2 Package Drawings.
+
+[[package]]
+name = "TQFP64"
+code = "3ZB"
+description = "64-lead TQFP, 10 x 10 x 1.0 mm body, 5.8 mm grooved exposed pad"
+exposed_pad = true
+outline = "C04-21544"
+land_pattern = "C04-23544"
+
+[[package]]
+name = "QFN64"
+code = "LZX"
+description = "64-lead VQFN, 9 x 9 x 0.9 mm body, 6.0 mm exposed pad, stepped wettable flanks"
+exposed_pad = true
+outline = "C04-514"
+land_pattern = "C04-2514"
+
+[[package]]
+name = "TQFP100"
+code = "4SB"
+description = "100-lead TQFP, 14 x 14 x 1.0 mm body, 6.3 mm grooved exposed pad"
+exposed_pad = true
+outline = "C04-21553"
+land_pattern = "C04-23553"
+
+[[package]]
+name = "TQFP144"
+code = "4KB"
+description = "144-lead TQFP, 16 x 16 mm body, 6.3 mm grooved exposed pad"
+exposed_pad = true
+outline = "C04-21546"
+land_pattern = "C04-23546"
+
+[[package]]
+name = "TFBGA144"
+code = "HQB"
+description = "144-ball TFBGA, 10 x 10 x 1.2 mm body"
+exposed_pad = false
+outline = "C04-21565"
+land_pattern = "C04-23565"

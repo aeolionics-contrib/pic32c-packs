@@ -27,6 +27,10 @@ add-pinout      a package the pack lacks: `pinout` (its name), `package`,
                 `ordercode` and the `like` ordering code of an existing
                 variant to copy the other attributes from. `{device}` in
                 either stands for the device's name.
+add-pin         a pin a pinout lacks: `pinout`, `position` and `pad`.
+set-ordercode   a variant's ordering code: `package`, `from` and `to`, with
+                `{device}` for the device's name. Only the variant of that
+                package changes: a pack may give two packages one code.
 drop-device     leave the matching devices out of the clean pack, with
                 every file of the pack that is named after them.
 
@@ -36,7 +40,7 @@ names), `source` and `reason`.
 A patch file can also mark devices, each entry with `devices` and `note`:
 
 `[[unverified]]`     devices whose data could not be settled.
-`[[not_orderable]]`  devices that cannot be bought, whatever their data.
+`[[not_orderable]]`  devices the vendor does not list, whatever their data.
 
 Both stay in the clean pack and are listed in its `clean-pack.json`. A
 generator should refuse the first and not offer the second.
@@ -51,7 +55,7 @@ from . import atdf, support
 
 NOTICE = "<!-- Changed from the vendor's file by pic32c-packs. PATCHES.md lists the changes. -->"
 
-_OPS = {"rename-pad", "set-function", "remove-signal", "remove-mux", "add-signal", "add-pinout", "drop-device"}
+_OPS = {"rename-pad", "set-function", "remove-signal", "remove-mux", "add-signal", "add-pinout", "add-pin", "set-ordercode", "drop-device"}
 _REQUIRED = {
     "rename-pad": {"from", "to"},
     "set-function": {"signal", "pad", "function"},
@@ -59,6 +63,8 @@ _REQUIRED = {
     "remove-mux": {"function"},
     "add-signal": {"instance", "group", "pad", "function"},
     "add-pinout": {"pinout", "package", "pins", "variants"},
+    "add-pin": {"pinout", "position", "pad"},
+    "set-ordercode": {"package", "from", "to"},
     "drop-device": set(),
 }
 _ATTR = re.compile(r'([\w:.-]+)="([^"]*)"')
@@ -134,6 +140,8 @@ def apply_patch(text: str, patch: dict) -> tuple[str, int]:
     last_signal = None  # index in `out` of the instance's last signal line
     found_instance = False
     pins = {str(pin) for pin in patch.get("pins", [])}
+    positions: set[str | None] = set()  # the pins of the pinout being read
+    last_pin = None
 
     for line in text.split("\n"):
         tag = _OPEN.search(line)
@@ -141,12 +149,30 @@ def apply_patch(text: str, patch: dict) -> tuple[str, int]:
         name = tag.group(1) if tag else None
         if name == "pinout":
             pinout = attrs.get("name")
+            positions, last_pin = set(), None
+        elif name == "pin":
+            positions.add(attrs.get("position"))
+            last_pin = line
         elif name == "instance":
             instance = attrs.get("name")
             last_signal = None
             found_instance = found_instance or instance == patch.get("instance")
 
-        if name == "pin" and op == "rename-pad":
+        if "</pinout>" in line and op == "add-pin" and pinout == patch["pinout"]:
+            # After the pinout's last pin, laid out as that one is.
+            if last_pin is None:
+                raise PatchError(f"patch {patch['id']}: pinout {pinout} has no pins to add one after")
+            if str(patch["position"]) not in positions:
+                indent = last_pin[: len(last_pin) - len(last_pin.lstrip())]
+                out.append(f'{indent}<pin position="{patch["position"]}" pad="{patch["pad"]}"/>')
+                changed += 1
+        if name == "variant" and op == "set-ordercode":
+            if attrs.get("package") == patch["package"] and attrs.get("ordercode") == patch["from"]:
+                for attr in ("ordercode", "mhc:ordercode"):
+                    if attr in attrs:
+                        line = _set_attr(line, attr, patch["to"])
+                changed += 1
+        elif name == "pin" and op == "rename-pad":
             if (
                 attrs.get("pad") == patch["from"]
                 and patch.get("pinout") in (None, pinout)
@@ -230,6 +256,8 @@ def patch_device(text: str, device_name: str, patches: list[dict]) -> tuple[str 
                     for variant in patch["variants"]
                 ],
             }
+        if patch["op"] == "set-ordercode":
+            patch = {**patch, "from": patch["from"].replace("{device}", device_name), "to": patch["to"].replace("{device}", device_name)}
         text, changed = apply_patch(text, patch)
         applied.append((patch["id"], changed))
     if any(changed for _, changed in applied):
@@ -266,6 +294,7 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
     # The pads and signals of the devices the support file is for.
     pads: set[str] = set()
     signals: set[str] = set()
+    packages: dict[str, set[str]] = {}
     with zipfile.ZipFile(pack_path) as pack:
         # Devices a patch drops: every file named after one stays out.
         dropped: set[str] = set()
@@ -299,6 +328,8 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
                 if support_file and re.fullmatch(support_file.get("devices", ""), device):
                     pads.update(pad for pinout in read.pinouts.values() for pad in pinout.values())
                     signals.update(signal.name() for signal in read.signals)
+                    for variant in read.variants:
+                        packages.setdefault(variant.package, set()).add(variant.ordercode)
                 data = text.encode("utf-8")
             target = out / name
             if not target.resolve().is_relative_to(out.resolve()):
@@ -333,7 +364,7 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
         notes += [f"- {device}: {note}" for device, note in sorted(unverified.items())]
         notes.append("")
     if not_orderable:
-        notes += ["## Devices that cannot be ordered", ""]
+        notes += ["## Devices the vendor does not list", ""]
         notes += [f"- {device}: {note}" for device, note in sorted(not_orderable.items())]
     (out / "PATCHES.md").write_text("\n".join(notes).rstrip() + "\n", encoding="utf-8")
     manifest = {
@@ -346,10 +377,10 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
     if support_file:
         if not pads:
             raise PatchError("the support file is for no device of this pack")
-        checked = support.check(support_file, pads, signals)
+        checked = support.check(support_file, pads, signals, packages)
         (out / "support.json").write_text(json.dumps(checked, indent=2) + "\n", encoding="utf-8")
         manifest["support"] = "support.json"
-        lines.append(f"support: {len(checked['supply'])} supplies, {len(checked['termination'])} terminations")
+        lines.append(f"support: {len(checked['supply'])} supplies, {len(checked['termination'])} terminations, {len(checked['package'])} packages")
     (out / "clean-pack.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return lines
 
@@ -369,4 +400,8 @@ def _describe(patch: dict) -> str:
         return f"{patch['instance']}_{patch['group']}{patch.get('index', '')} added on {patch['pad']}, mux {patch['function']}"
     if op == "add-pinout":
         return f"package {patch['package']} added as pinout {patch['pinout']}, {len(patch['pins'])} pins"
+    if op == "add-pin":
+        return f"pin {patch['position']} added to pinout {patch['pinout']}, on pad {patch['pad']}"
+    if op == "set-ordercode":
+        return f"ordering code {patch['from']} of {patch['package']} is {patch['to']}"
     return "device left out, with the pack's files named after it"
