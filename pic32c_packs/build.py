@@ -51,7 +51,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from . import atdf, support
+from . import atdf, errata, support
 
 NOTICE = "<!-- Changed from the vendor's file by pic32c-packs. PATCHES.md lists the changes. -->"
 
@@ -266,12 +266,22 @@ def patch_device(text: str, device_name: str, patches: list[dict]) -> tuple[str 
     return text, applied
 
 
-def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dict | None = None) -> list[str]:
+def build_pack(
+    pack_path: str,
+    out_dir: str,
+    patch_file: dict,
+    support_file: dict | None = None,
+    errata_file: dict | None = None,
+) -> list[str]:
     """Write the clean pack as a directory tree. Returns a line per patch.
 
     `support_file` is a support file (see `support`): what the devices
     need around them. It is checked against the patched devices and
     written to the clean pack as `support.json`.
+
+    `errata_file` is an errata file (see `errata`): the limits a silicon
+    errata document puts on pads. It is checked against the patched
+    devices and written to the clean pack as `errata.json`.
     """
     patches = patch_file.get("patch", [])
     for patch in patches:
@@ -295,6 +305,8 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
     pads: set[str] = set()
     signals: set[str] = set()
     packages: dict[str, set[str]] = {}
+    # The devices the errata file is for.
+    limited: list[atdf.Device] = []
     with zipfile.ZipFile(pack_path) as pack:
         # Devices a patch drops: every file named after one stays out.
         dropped: set[str] = set()
@@ -330,6 +342,8 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
                     signals.update(signal.name() for signal in read.signals)
                     for variant in read.variants:
                         packages.setdefault(variant.package, set()).add(variant.ordercode)
+                if errata_file and re.fullmatch(errata_file.get("devices", ""), device):
+                    limited.append(read)
                 data = text.encode("utf-8")
             target = out / name
             if not target.resolve().is_relative_to(out.resolve()):
@@ -381,6 +395,13 @@ def build_pack(pack_path: str, out_dir: str, patch_file: dict, support_file: dic
         (out / "support.json").write_text(json.dumps(checked, indent=2) + "\n", encoding="utf-8")
         manifest["support"] = "support.json"
         lines.append(f"support: {len(checked['supply'])} supplies, {len(checked['termination'])} terminations, {len(checked['package'])} packages")
+    if errata_file:
+        if not limited:
+            raise PatchError("the errata file is for no device of this pack")
+        checked = errata.check(errata_file, limited)
+        (out / "errata.json").write_text(json.dumps(checked, indent=2) + "\n", encoding="utf-8")
+        manifest["errata"] = "errata.json"
+        lines.append(f"errata: {checked['document']}{checked['revision']}, {len(checked['limit'])} limits")
     (out / "clean-pack.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return lines
 

@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 Aeolionics, LLC
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# What the PIC32CK silicon errata says about pads: limits on how a pad may
+# be used that leave the pack's pin data as it is. Entered by hand from the
+# document, in our words. Its other items are about what a peripheral does
+# and are for the driver that uses it.
+#
+# Read at revision E (04/2026): one silicon revision, A0, and no data sheet
+# clarifications, so nothing in it corrects a pinout table or changes a
+# patch. Its device tables list the option-01 devices; the option-00
+# devices are taken here to be the same silicon.
+#
+# The document numbers a few items differently in its summary table and in
+# its text (not the ones below), so each limit gives the heading as well as
+# the number.
+
+family = "PIC32CK"
+devices = 'PIC32CK\d{4}(SG|GC)0[01]\d{3}'
+document = "DS80001066"
+revision = "E"
+datasheet = "DS60001795H"
+silicon = ["A0"]
+
+# --- the analog comparator's inputs -----------------------------------------
+# One limit per pair of pads. Mux B is the analog setting (PMUX 0x1).
+
+[[limit]]
+id = "ac-short-pa06-pa09"
+item = "2.1.2"
+title = "AC: Analog Mux Short"
+kind = "not-together"
+pads = ["PA06", "PA09"]
+function = "B"
+when = ["AC"]
+effect = "With both pads on the analog mux setting (PA06 is AC_AIN0, PA09 is ADC_VINP5), a short that can damage the device can occur when the comparator selects AC_AIN0 or AC_AIN1 as an input."
+workaround = "None given."
+
+[[limit]]
+id = "ac-short-pa07-pa10"
+item = "2.1.2"
+title = "AC: Analog Mux Short"
+kind = "not-together"
+pads = ["PA07", "PA10"]
+function = "B"
+when = ["AC"]
+effect = "With both pads on the analog mux setting (PA07 is AC_AIN1, PA10 is ADC_VINP6), a short that can damage the device can occur when the comparator selects AC_AIN0 or AC_AIN1 as an input."
+workaround = "None given."
+
+# --- leakage ----------------------------------------------------------------
+
+[[limit]]
+id = "pb04-leakage"
+item = "2.20.1"
+title = "GPIO: VBAT"
+kind = "note"
+pads = ["PB04"]
+effect = "Leakage at the pad can exceed 1 uA when its voltage is within 6 mV of VDDIO/AVDD."
+workaround = "None given."
+
+# --- pads to keep still -----------------------------------------------------
+
+[[limit]]
+id = "usbhs-quiet-port-d"
+item = "2.21.1"
+title = "USBHS: USBHS PHY"
+kind = "quiet"
+pads = ["PD02", "PD03", "PD04", "PD13", "PD14", "PD15", "PD16"]
+when = ["USBHS"]
+effect = "Switching these pads as port I/O puts noise on the high-speed USB bus."
+workaround = "Do not switch them while high-speed USB is communicating."
+note = "The summary table leaves the 128 KB devices unmarked for this item; the item itself marks them."
+
+[[limit]]
+id = "eth-quiet-pc01-pc02"
+item = "2.24.1"
+title = "ETH: TX CLK"
+kind = "quiet"
+pads = ["PC01", "PC02"]
+when = ["ETH"]
+disturbs = ["ETH_TX_CLK"]
+effect = "Switching these pads disturbs ETH_TX_CLK on PC00, and Ethernet data can be corrupted."
+workaround = "Limit the slew rate of PC01 and PC02, at least eight times slower, when Ethernet is used."
+note = "The pack has ETH_REF_CLK on PC00 as well; the item names only ETH_TX_CLK."
