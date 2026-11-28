@@ -41,7 +41,8 @@ def _check(args: argparse.Namespace) -> int:
 def _build(args: argparse.Namespace) -> int:
     patches = tomllib.loads(Path(args.patches).read_text(encoding="utf-8"))
     needs = tomllib.loads(Path(args.support).read_text(encoding="utf-8")) if args.support else None
-    applied = build.build_pack(args.pack, args.out, patches, needs)
+    limits = tomllib.loads(Path(args.errata).read_text(encoding="utf-8")) if args.errata else None
+    applied = build.build_pack(args.pack, args.out, patches, needs, limits)
     for line in applied:
         print(line)
     return 0
@@ -63,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     builder.add_argument("--pack", required=True, help="vendor pack (.atpack)")
     builder.add_argument("--patches", required=True, help="patch file, patches/*.toml")
     builder.add_argument("--support", help="support file, support/*.toml: what the devices need around them")
+    builder.add_argument("--errata", help="errata file, errata/*.toml: the limits the silicon errata puts on pads")
     builder.add_argument("--out", required=True, help="directory to write the clean pack to")
     builder.set_defaults(run=_build)
 

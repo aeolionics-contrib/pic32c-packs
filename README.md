@@ -51,11 +51,24 @@ So far it covers the PIC32CK SG01/SG00/GC01/GC00: see Status.
   is the second one the datasheet adds for high-frequency noise, so that a
   generator can fit less than the checklist's worst case and say what it
   left out.
+- A silicon erratum can leave the pin data right and still limit how a
+  pad may be used: two pads that must not both be analog, pads to keep
+  still while a peripheral runs. `errata/*.toml` holds those limits for a
+  family, entered by hand from the vendor's errata document, each with the
+  document's item number and heading. `build --errata` checks the file
+  against the patched pack (every pad, signal, mux setting and peripheral
+  it names must exist, and every limit must reach a device) and writes it
+  to the clean pack as `errata.json`, each limit with the devices it
+  applies to, for generators that choose pins. It records the limit; what
+  a generator does about one (refuse, warn, choose other pins) is the
+  generator's.
 
 What belongs in a patch is a correction that brings the pack in line with
-the datasheet, with an erratum, or with what a part is seen to do. What one
-generator needs to cope with correct data (a rename to avoid a clash in
-generated code, say) belongs with that generator.
+the datasheet, with an erratum, or with what a part is seen to do. An
+erratum that changes no pin data but limits the use of a pad goes in the
+errata file, and one about what a peripheral does is for the driver that
+uses it. What one generator needs to cope with correct data (a rename to
+avoid a clash in generated code, say) belongs with that generator.
 
 ## Use
 
@@ -74,6 +87,7 @@ python3 -m pic32c_packs build \
     --pack Microchip.PIC32CK-SG_DFP.1.11.288.atpack \
     --patches patches/pic32ck.toml \
     --support support/pic32ck.toml \
+    --errata errata/pic32ck.toml \
     --out out/PIC32CK-SG
 
 python3 -m unittest
@@ -96,6 +110,8 @@ which saves converting a 2,000-page PDF on every run.
 - `patches/*.toml`: the corrections.
 - `pic32c_packs/support.py` and `support/*.toml`: what a device needs
   around it, and the check of that file.
+- `pic32c_packs/errata.py` and `errata/*.toml`: the limits a silicon
+  errata document puts on pads, and the check of that file.
 
 ## Status
 
@@ -134,6 +150,13 @@ which saves converting a 2,000-page PDF on every run.
   USB bias resistor from the checklist figure, and the packages. It does
   not yet have the crystals, the JTAG and trace resistors or the ADC
   reference.
+- The errata file for the PIC32CK is from DS80001066 revision E, which
+  covers one silicon revision (A0) and has no data sheet clarifications,
+  so no patch rests on it. It has five limits from four items: the two
+  pairs of pads of the analog comparator's mux short, the leakage at PB04,
+  the port D pads to keep still during high-speed USB, and PC01 and PC02
+  beside the Ethernet clock. Nothing reads the document: a new revision
+  of it has to be read by a person.
 - Every leaded package has an exposed pad, which the checklist ties to
   VSS and which neither the pinout tables nor the pack give a pin. The
   patches add it as a VSS pin numbered one past the last lead (65, 101,

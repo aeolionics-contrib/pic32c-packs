@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from pic32c_packs import atdf, build, check, datasheet, support
+from pic32c_packs import atdf, build, check, datasheet, errata, support
 
 ATDF = """<?xml version="1.0" encoding="UTF-8"?>
 <avr-tools-device-file>
@@ -322,6 +322,76 @@ class Build(unittest.TestCase):
         for change in ({"name": "SOIC9"}, {"code": "YY"}):
             with self.assertRaises(support.SupportError):
                 support.check({**self.SUPPORT, "package": [{**self.SUPPORT["package"][0], **change}]}, pads, signals, packages)
+
+    ERRATA = {
+        "devices": "DEV8",
+        "document": "DS9",
+        "revision": "B",
+        "silicon": ["A0"],
+        "limit": [
+            {"id": "pair", "item": "2.1.2", "title": "CAN: Short", "kind": "not-together", "pads": ["PA00", "PA01"], "function": "C", "effect": "a short"},
+            {"id": "still", "item": "2.2.1", "title": "CAN: Noise", "kind": "quiet", "pads": ["PA01", "PB09"], "when": ["CAN0"], "disturbs": ["CAN0_TX"], "effect": "noise"},
+        ],
+    }
+
+    def test_errata_file_goes_into_the_clean_pack(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.pack(folder)
+            # A second device with one more pad and no CAN: the quiet limit names a pad only it has.
+            other = ATDF.replace("DEV8", "DEV9").replace('<pin position="4"', '<pin position="5" pad="PB09"/>\n      <pin position="4"')
+            other = other.replace('<module name="CAN">', '<module name="NONE">').replace('name="CAN0"', 'name="NONE0"')
+            with zipfile.ZipFile(path, "a") as pack:
+                pack.writestr("atdf/DEV9.atdf", other)
+            out = Path(folder) / "out"
+            lines = build.build_pack(path, str(out), {"patch": [self.RENAME]}, None, {**self.ERRATA, "devices": "DEV[89]"})
+            self.assertEqual(lines[-1], "errata: DS9B, 2 limits")
+            self.assertEqual(json.loads((out / "clean-pack.json").read_text())["errata"], "errata.json")
+            pair, still = json.loads((out / "errata.json").read_text())["limit"]
+            self.assertEqual(pair["source"], "DS9B, 2.1.2 CAN: Short")
+            self.assertEqual(pair["silicon"], ["A0"])
+            self.assertEqual(pair["devices"], ["DEV8", "DEV9"])
+            self.assertEqual(still["devices"], ["DEV8"])  # DEV9 has the pads but no CAN0
+
+    def test_not_together_needs_the_pads_in_the_package(self):
+        # A device whose package leaves PA01 out, though its signals still name it.
+        fewer = atdf.read_device(ATDF.replace("DEV8", "DEV7").replace('      <pin position="2" pad="PA01"/>\n', "").encode())
+        pair = self.ERRATA["limit"][0]
+        checked = errata.check({**self.ERRATA, "devices": "DEV[78]", "limit": [pair]}, [fewer, atdf.read_device(ATDF.encode())])
+        self.assertEqual(checked["limit"][0]["devices"], ["DEV8"])
+
+    def test_errata_file_is_checked_against_the_devices(self):
+        devices = [atdf.read_device(ATDF.encode())]
+        pair, still = self.ERRATA["limit"]
+        with self.assertRaises(errata.ErrataError):
+            errata.check(self.ERRATA, devices)  # PB09 is on no device here
+        still = {**still, "pads": ["PA01"]}
+        errata.check({**self.ERRATA, "limit": [pair, still]}, devices)
+        bad = [
+            {**pair, "pads": ["PA00", "PA09"]},  # no such pad
+            {**pair, "function": "G"},  # PA01 has nothing on mux G, so it reaches no device
+            {**pair, "pads": ["PA00"]},  # together with what?
+            {k: v for k, v in pair.items() if k != "function"},  # on which mux setting?
+            {**pair, "item": "two"},  # not an item number
+            {**pair, "silicon": ["B0"]},  # not a revision of the file's
+            {**still, "when": ["CAN9"]},  # no such peripheral
+            {**still, "disturbs": ["CAN0_RX"]},  # no such signal
+            {k: v for k, v in still.items() if k != "when"},  # quiet while what runs?
+            {**still, "kind": "loud"},
+            {**still, "severity": "high"},  # unknown key
+            {k: v for k, v in still.items() if k != "effect"},
+        ]
+        for limit in bad:
+            with self.assertRaises(errata.ErrataError, msg=limit):
+                errata.check({**self.ERRATA, "limit": [limit]}, devices)
+        with self.assertRaises(errata.ErrataError):
+            errata.check({**self.ERRATA, "limit": [pair, pair]}, devices)  # two share an id
+        with self.assertRaises(errata.ErrataError):
+            errata.check({k: v for k, v in self.ERRATA.items() if k != "revision"}, devices)
+
+    def test_errata_file_for_no_device_is_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(build.PatchError):
+                build.build_pack(self.pack(folder), str(Path(folder) / "out"), {"patch": [self.RENAME]}, None, {**self.ERRATA, "devices": "OTHER"})
 
     def test_patch_that_changes_nothing_is_an_error(self):
         stale = {**self.RENAME, "from": "GROUND"}
